@@ -928,7 +928,7 @@
       z-index: 2;
     }
 
-    .cam-close {
+    .cam-close, .cam-switch {
       width: 36px;
       height: 36px;
       background: rgba(255, 255, 255, 0.15);
@@ -942,7 +942,7 @@
       transition: background 0.2s;
     }
 
-    .cam-close:hover {
+    .cam-close:hover, .cam-switch:hover {
       background: rgba(255, 255, 255, 0.3);
     }
 
@@ -990,7 +990,6 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scaleX(-1);
     }
 
     /* Simulated Camera View when webcam is off */
@@ -1071,7 +1070,6 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scaleX(-1);
       display: none;
       z-index: 10;
       transition: filter 0.08s ease;
@@ -1503,7 +1501,9 @@
       <div class="cam-header">
         <button class="cam-close" onclick="closeCamera()"><i class="lucide-x"></i></button>
         <span class="cam-task-title" id="camTaskTitle">TASK 2 : 토익 리스닝 20분</span>
-        <div style="width: 36px;"></div> <!-- Spacer -->
+        <button class="cam-switch" onclick="toggleCameraFacing()" title="카메라 전환">
+          <i class="lucide-switch-camera"></i>
+        </button>
       </div>
 
       <!-- Camera Viewfinder -->
@@ -1633,7 +1633,8 @@
       webcamStream: null,
       capturedFrames: [],
       boomerangInterval: null,
-      isRecording: false
+      isRecording: false,
+      cameraFacingMode: 'user'
     };
 
     const successQuotes = [
@@ -1905,7 +1906,6 @@
     }
 
     // Gatsaeng mood cards modifier
-    // Gatsaeng mood cards modifier - Character Evolution based on completed routines
     function updateMoodCard(completedCount) {
       const total = state.routines.length;
       const ratio = total > 0 ? (completedCount / total) : 0;
@@ -1918,27 +1918,26 @@
       if (completedCount === 0) {
         text = "새싹이 상태: 새싹을 틔울 준비 완료! 💤";
         growthText = "성장률: 0% (오늘 첫 루틴을 완료해서 새싹을 키워보세요!)";
-        borderStyle = "3px solid rgba(14, 15, 12, 0.08)"; // Subtle ink outline
+        borderStyle = "3px solid rgba(14, 15, 12, 0.08)"; 
         avatarImg = "sprout_stage1.png";
       } else if (completedCount === 1) {
         text = "새싹이 상태: 조금씩 자라는 중! 🌱";
         growthText = "성장률: 33% (새싹에 조그만 잎사귀가 돋아났어요!)";
-        borderStyle = "3px solid rgba(159, 232, 112, 0.5)"; // Translucent Wise green outline
+        borderStyle = "3px solid rgba(159, 232, 112, 0.5)"; 
         avatarImg = "sprout_stage2.png";
       } else if (completedCount === 2) {
         text = "새싹이 상태: 무럭무럭 자라는 중! 🌿";
         growthText = "성장률: 67% (새싹에 두 개의 이파리가 나왔어요!)";
-        borderStyle = "3px solid var(--primary-color)"; // Wise lime green outline
+        borderStyle = "3px solid var(--primary-color)"; 
         avatarImg = "sprout_stage3.png";
       } else {
         text = "새싹이 상태: 꽃이 활짝 피었어요! 🌸";
         growthText = "100% 완료! 새싹이가 멋지게 꽃을 피웠습니다!";
-        borderStyle = "3.5px dashed var(--accent-yellow)"; // Gold dashed outline
-        showCrown = "block"; // Show golden crown overlay
+        borderStyle = "3.5px dashed var(--accent-yellow)"; 
+        showCrown = "block"; 
         avatarImg = "sprout_stage4.png";
       }
 
-      // Replace SVG with beautiful 3D Claymation character avatar corresponding to current stage
       const moodHtml = `
         <div class="mood-avatar-wrap" style="border: ${borderStyle}; border-radius: 50%;">
           <img src="${avatarImg}" class="mood-avatar-img" alt="귀여운 새싹이">
@@ -2102,9 +2101,22 @@
 
     function startWebcam() {
       const video = document.getElementById('webcamVideo');
+      const canvas = document.getElementById('boomerangCanvas');
+      
+      // Update mirroring transform dynamically
+      if (state.cameraFacingMode === 'user') {
+        video.style.transform = 'scaleX(-1)';
+        canvas.style.transform = 'scaleX(-1)';
+      } else {
+        video.style.transform = 'scaleX(1)';
+        canvas.style.transform = 'scaleX(1)';
+      }
       
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+        navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: state.cameraFacingMode }, 
+          audio: false 
+        })
           .then(stream => {
             state.webcamStream = stream;
             video.srcObject = stream;
@@ -2122,6 +2134,15 @@
       }
     }
 
+    function toggleCameraFacing() {
+      if (state.isRecording) return;
+      
+      state.cameraFacingMode = state.cameraFacingMode === 'user' ? 'environment' : 'user';
+      
+      stopWebcam();
+      startWebcam();
+    }
+ 
     function stopWebcam() {
       if (state.webcamStream) {
         state.webcamStream.getTracks().forEach(track => track.stop());
@@ -2168,8 +2189,10 @@
         if (state.webcamStream) {
           canvas.width = video.videoWidth || 320;
           canvas.height = video.videoHeight || 240;
-          ctx.translate(canvas.width, 0);
-          ctx.scale(-1, 1);
+          if (state.cameraFacingMode === 'user') {
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+          }
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           state.capturedFrames.push(canvas.toDataURL('image/webp'));

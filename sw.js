@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lockin-gatsaeng-v1';
+const CACHE_NAME = 'lockin-gatsaeng-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
