@@ -3,6 +3,8 @@
 > **"just 3 things a day, make your life better"**  
 > 하루 딱 3가지 루틴을 달성하며 나만의 새싹 캐릭터를 키우고 기록하는 갓생(God-Life) 도우미 웹 앱입니다.
 
+🌐 **데모 사이트**: [Lock-in 오늘의 갓생 데모 보기](https://yoonkyungiii.github.io/Lock-in-/)
+
 본 애플리케이션은 **Progressive Web App (PWA)** 사양을 완벽히 준수하도록 설계되어 모바일 및 데스크톱 환경에서 네이티브 앱처럼 설치하여 사용하거나 오프라인 상태에서도 작동할 수 있습니다.
 
 ---
